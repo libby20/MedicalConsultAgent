@@ -21,6 +21,8 @@ class ProposalAgent:
         llm_text = self.llm_service.chat_text(
             PROPOSAL_SYSTEM_PROMPT,
             f"客户需求：{user_query}\n结构化需求：{requirement}\n计划：{plan}\n知识：{knowledge_results}\n专家：{expert_results}",
+            agent_name="ProposalAgent",
+            citation_count=len({str(item.get("source", "")) for item in knowledge_results}),
         )
         if llm_text:
             return llm_text

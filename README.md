@@ -36,7 +36,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 
-python scripts/init_database.py
+alembic upgrade head
+python scripts/seed_experts.py
 python scripts/build_vector_index.py
 
 python -m uvicorn app.main:app --reload
@@ -62,6 +63,19 @@ docker compose up --build
 ```
 
 Docker Compose 包含 `api` 和 `frontend` 两个服务，并通过 `./data` 持久化 SQLite 和本地向量索引。
+
+Docker 镜像构建和 API 容器启动不会自动建表、清空或覆盖专家数据。数据库结构迁移和演示数据写入需要显式执行：
+
+```bash
+docker compose run --rm api alembic upgrade head
+docker compose run --rm api python scripts/seed_experts.py
+```
+
+如确实需要替换本地演示专家数据，可在非生产环境显式执行：
+
+```bash
+python scripts/seed_experts.py --replace
+```
 
 ## API
 
@@ -106,6 +120,42 @@ LLM_MODEL=gpt-4o-mini
 ```
 
 若要接入 OpenAI-compatible API，将 `LLM_MOCK_MODE=false` 并填写 Key、Base URL 和模型名。代码不会硬编码任何 Key。
+
+## 数据库与迁移
+
+开发和测试环境默认使用 SQLite：
+
+```env
+DATABASE_URL=sqlite:///./data/app.db
+```
+
+MySQL 8 可通过环境变量连接，本项目本阶段只提供兼容代码和迁移脚本，不声称已完成 MySQL 实例验证：
+
+```env
+DATABASE_URL=mysql+pymysql://username:password@mysql-host:3306/medical_agent?charset=utf8mb4
+```
+
+连接池配置：
+
+```env
+DB_POOL_SIZE=10
+DB_MAX_OVERFLOW=20
+DB_POOL_TIMEOUT=30
+DB_POOL_RECYCLE=1800
+DB_POOL_PRE_PING=true
+DB_ECHO=false
+```
+
+数据库结构只能通过 Alembic 管理：
+
+```bash
+alembic upgrade head
+alembic current
+alembic history
+alembic downgrade -1
+```
+
+生产环境禁止使用 SQLite，禁止通过 `Base.metadata.create_all()` 自动建表，禁止启动时覆盖专家数据。演示专家数据通过显式 seed 命令写入，默认幂等 upsert，不会删除已有数据。
 
 ## 测试
 

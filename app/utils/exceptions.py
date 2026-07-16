@@ -16,3 +16,8 @@ class NotFoundError(AppError):
 class ExternalServiceError(AppError):
     def __init__(self, message: str) -> None:
         super().__init__(message, status_code=502)
+
+
+class DatabaseServiceError(AppError):
+    def __init__(self, message: str = "Database operation failed") -> None:
+        super().__init__(message, status_code=503)

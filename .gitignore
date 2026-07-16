@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+data/app.db
+data/app.db.backup-*
+data/vector_store/*
+!data/vector_store/.gitkeep
+outputs/*
+!outputs/.gitkeep
+work/*
+!work/.gitkeep

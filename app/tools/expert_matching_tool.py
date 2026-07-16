@@ -30,7 +30,14 @@ class ExpertMatchingTool:
         city: str | None,
         top_k: int,
     ) -> list[dict[str, object]]:
-        experts = ExpertRepository(session).list_experts()
+        candidate_limit = max(top_k * 5, 20)
+        experts = ExpertRepository(session).search_candidates(
+            disease_area=disease_area or None,
+            department=department,
+            city=city,
+            available_only=False,
+            limit=candidate_limit,
+        )
         scored = [self._score_expert(expert, disease_area, department, city) for expert in experts]
         scored.sort(key=lambda item: item["score"], reverse=True)
         return scored[:top_k]

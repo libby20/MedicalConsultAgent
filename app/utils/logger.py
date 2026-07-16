@@ -24,6 +24,22 @@ class JsonFormatter(logging.Formatter):
             "error_code",
             "retryable",
             "duration_ms",
+            "database",
+            "workflow_id",
+            "agent_name",
+            "model",
+            "provider_host",
+            "attempt",
+            "prompt_tokens",
+            "completion_tokens",
+            "total_tokens",
+            "provider_status_code",
+            "mock",
+            "output_type",
+            "prompt_chars",
+            "prompt_hash",
+            "response_chars",
+            "citation_count",
         ):
             if hasattr(record, key):
                 payload[key] = getattr(record, key)

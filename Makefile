@@ -1,10 +1,16 @@
-.PHONY: install init index test api frontend docker
+.PHONY: install migrate seed seed-replace index test api frontend docker
 
 install:
 	pip install -r requirements.txt
 
-init:
-	python scripts/init_database.py
+migrate:
+	alembic upgrade head
+
+seed:
+	python scripts/seed_experts.py
+
+seed-replace:
+	python scripts/seed_experts.py --replace
 
 index:
 	python scripts/build_vector_index.py

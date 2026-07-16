@@ -1,16 +1,20 @@
 services:
   api:
     build: .
-    command: >
-      sh -c "python scripts/init_database.py &&
-             python scripts/build_vector_index.py &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     environment:
+      APP_ENV: ${APP_ENV:-development}
       LLM_MOCK_MODE: ${LLM_MOCK_MODE:-true}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
-      DATABASE_URL: sqlite:///./data/app.db
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/app.db}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-20}
+      DB_POOL_TIMEOUT: ${DB_POOL_TIMEOUT:-30}
+      DB_POOL_RECYCLE: ${DB_POOL_RECYCLE:-1800}
+      DB_POOL_PRE_PING: ${DB_POOL_PRE_PING:-true}
+      DB_ECHO: ${DB_ECHO:-false}
       VECTOR_STORE_PATH: ./data/vector_store
       TOP_K: ${TOP_K:-5}
     ports:
@@ -22,6 +26,7 @@ services:
     build: .
     command: streamlit run frontend/streamlit_app.py --server.address 0.0.0.0 --server.port 8501
     environment:
+      APP_ENV: ${APP_ENV:-development}
       LLM_MOCK_MODE: ${LLM_MOCK_MODE:-true}
       API_BASE_URL: http://api:8000
     ports:

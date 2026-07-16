@@ -42,3 +42,18 @@ def test_production_rejects_mock_llm_mode() -> None:
             llm_api_key="test-key",
             llm_mock_mode=True,
         )
+
+
+def test_database_info_is_sanitized() -> None:
+    settings = Settings(
+        database_url="mysql+pymysql://username:secret@mysql-host:3306/medical_agent?charset=utf8mb4"
+    )
+
+    assert settings.sanitized_database_info == {
+        "dialect": "mysql",
+        "driver": "pymysql",
+        "host": "mysql-host",
+        "port": 3306,
+        "database": "medical_agent",
+    }
+    assert "secret" not in str(settings.sanitized_database_info)

@@ -21,6 +21,8 @@ class RequirementAgent:
         llm_result = self.llm_service.chat_json(
             REQUIREMENT_SYSTEM_PROMPT,
             f"请结构化以下客户需求：\n{text}",
+            schema_model=Requirement,
+            agent_name="RequirementAgent",
         )
         if llm_result:
             requirement = Requirement(**llm_result)

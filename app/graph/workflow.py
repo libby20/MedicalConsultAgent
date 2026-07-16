@@ -205,9 +205,13 @@ class MedicalConsultingWorkflow:
         policy = NODE_POLICIES.get(step, {})
         error_code = str(policy.get("error_code", "WORKFLOW_NODE_FAILED"))
         retryable = bool(policy.get("retryable", False))
+        llm_error = getattr(exc, "error", None)
+        if llm_error is not None:
+            error_code = str(getattr(llm_error, "error_code", error_code))
+            retryable = bool(getattr(llm_error, "retryable", retryable))
         if isinstance(exc, ExternalServiceError):
-            error_code = "EXTERNAL_SERVICE_ERROR"
-            retryable = True
+            error_code = error_code if llm_error is not None else "EXTERNAL_SERVICE_ERROR"
+            retryable = retryable if llm_error is not None else True
         return {
             "error_code": error_code,
             "node_name": step,

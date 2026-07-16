@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
 
@@ -11,18 +12,34 @@ except ImportError as exc:  # pragma: no cover
 
 from app.api.routes import router
 from app.config.settings import settings
+from app.models.database import check_database_connection
+from app.services.llm_client import close_llm_client, initialize_llm_client
 from app.utils.exceptions import AppError
 from app.utils.logger import get_logger
 from app.utils.request_context import reset_request_id, set_request_id
 
 logger = get_logger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app_: FastAPI):
+    initialize_llm_client()
+    app_.state.llm_client_initialized = True
+    try:
+        yield
+    finally:
+        close_llm_client()
+        app_.state.llm_client_initialized = False
+
+
 app = FastAPI(
     title=settings.app_name,
     description="医疗咨询智能分析 Agent 平台 MVP",
     version=settings.app_version,
+    lifespan=lifespan,
 )
 app.state.initialized = True
+app.state.llm_client_initialized = False
 
 
 @app.middleware("http")
@@ -75,10 +92,8 @@ def _readiness_checks() -> dict[str, bool]:
         "initialized": bool(getattr(app.state, "initialized", False)),
         "knowledge_dir": knowledge_dir.exists() and knowledge_dir.is_dir(),
         "vector_index": vector_index.exists() and vector_index.is_file(),
+        "database": check_database_connection(),
     }
-    if settings.database_url.startswith("sqlite:///"):
-        sqlite_path = _resolve_path(settings.database_url.removeprefix("sqlite:///"))
-        checks["sqlite_database"] = sqlite_path.exists() and sqlite_path.is_file()
     return checks
 
 
