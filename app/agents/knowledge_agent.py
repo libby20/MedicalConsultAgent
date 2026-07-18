@@ -14,16 +14,30 @@ class KnowledgeAgent:
         queries = self._build_queries(requirement, plan)
         seen: set[tuple[str, str]] = set()
         results: list[dict[str, object]] = []
+        retrieval_responses: list[dict[str, Any]] = []
         for query in queries:
-            for item in self.search_tool.search(query, top_k=settings.top_k):
-                key = (str(item["source"]), str(item["content"])[:80])
+            response = self.search_tool.search_response(
+                query,
+                top_k=settings.rag_top_k,
+                disease_area=str(requirement.get("disease_area") or "") or None,
+            )
+            retrieval_responses.append(response.model_dump(mode="json"))
+            for evidence in response.evidences:
+                item = evidence.to_legacy_dict()
+                key = (str(item["chunk_id"]), str(item["checksum"]))
                 if key in seen:
                     continue
                 seen.add(key)
                 enriched = dict(item)
                 enriched["query"] = query
                 results.append(enriched)
-        return {"retrieval_queries": queries, "knowledge_results": results[: settings.top_k * 2]}
+        no_answer = bool(retrieval_responses) and not results
+        return {
+            "retrieval_queries": queries,
+            "knowledge_results": results[: settings.rag_top_k * 2],
+            "retrieval_responses": retrieval_responses,
+            "knowledge_no_answer": no_answer,
+        }
 
     def _build_queries(
         self, requirement: dict[str, Any], plan: list[dict[str, Any]]

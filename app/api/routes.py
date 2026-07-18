@@ -33,6 +33,8 @@ if router:
             requirement=state.get("requirement", {}),
             plan=state.get("plan", []),
             knowledge_results=state.get("knowledge_results", []),
+            retrieval_responses=state.get("retrieval_responses", []),
+            knowledge_no_answer=bool(state.get("knowledge_no_answer", False)),
             expert_results=state.get("expert_results", []),
             proposal=state.get("proposal", ""),
             status=state.get("status", "failed"),
@@ -41,8 +43,18 @@ if router:
 
     @router.post("/api/v1/knowledge/search")
     def search_knowledge(payload: KnowledgeSearchRequest) -> dict[str, object]:
+        response = KnowledgeSearchTool().search_response(
+            payload.query,
+            top_k=payload.top_k,
+            min_score=payload.min_score,
+            disease_area=payload.disease_area,
+            project_type=payload.project_type,
+            document_types=payload.document_types,
+            access_levels=payload.access_levels,
+        )
         return {
-            "results": KnowledgeSearchTool().search(payload.query, top_k=payload.top_k),
+            "results": [evidence.to_legacy_dict() for evidence in response.evidences],
+            "retrieval_response": response.model_dump(mode="json"),
             "disclaimer": "知识库内容为演示数据，不代表真实医疗数据。",
         }
 

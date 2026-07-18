@@ -21,6 +21,8 @@ class AgentState(TypedDict, total=False):
     plan: list[dict[str, Any]]
     retrieval_queries: list[str]
     knowledge_results: list[dict[str, Any]]
+    retrieval_responses: list[dict[str, Any]]
+    knowledge_no_answer: bool
     expert_results: list[dict[str, Any]]
     proposal: str
     current_step: str

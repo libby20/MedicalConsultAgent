@@ -47,6 +47,11 @@ class AgentRunRequest(BaseModel):
 class KnowledgeSearchRequest(BaseModel):
     query: str = Field(min_length=2)
     top_k: int = Field(default=5, ge=1, le=20)
+    min_score: float | None = Field(default=None, ge=0, le=1)
+    disease_area: str | None = None
+    project_type: str | None = None
+    document_types: list[str] = Field(default_factory=list)
+    access_levels: list[str] = Field(default_factory=lambda: ["internal"])
 
 
 class ExpertMatchRequest(BaseModel):
@@ -61,6 +66,8 @@ class AgentRunResponse(BaseModel):
     requirement: dict[str, Any]
     plan: list[dict[str, Any]]
     knowledge_results: list[dict[str, Any]]
+    retrieval_responses: list[dict[str, Any]] = Field(default_factory=list)
+    knowledge_no_answer: bool = False
     expert_results: list[dict[str, Any]]
     proposal: str
     status: Literal["pending", "running", "completed", "partial_success", "failed"]

@@ -14,6 +14,7 @@ from app.api.routes import router
 from app.config.settings import settings
 from app.models.database import check_database_connection
 from app.services.llm_client import close_llm_client, initialize_llm_client
+from app.services.retriever_factory import close_retriever, get_retriever, initialize_retriever
 from app.utils.exceptions import AppError
 from app.utils.logger import get_logger
 from app.utils.request_context import reset_request_id, set_request_id
@@ -24,12 +25,16 @@ logger = get_logger(__name__)
 @asynccontextmanager
 async def lifespan(app_: FastAPI):
     initialize_llm_client()
+    initialize_retriever()
     app_.state.llm_client_initialized = True
+    app_.state.retriever_initialized = True
     try:
         yield
     finally:
+        close_retriever()
         close_llm_client()
         app_.state.llm_client_initialized = False
+        app_.state.retriever_initialized = False
 
 
 app = FastAPI(
@@ -40,6 +45,7 @@ app = FastAPI(
 )
 app.state.initialized = True
 app.state.llm_client_initialized = False
+app.state.retriever_initialized = False
 
 
 @app.middleware("http")
@@ -86,12 +92,12 @@ def health_ready() -> JSONResponse:
 
 
 def _readiness_checks() -> dict[str, bool]:
-    knowledge_dir = settings.project_root / "data" / "knowledge"
-    vector_index = _resolve_path(settings.vector_store_path) / "tfidf_index.pkl"
+    knowledge_dir = _resolve_path(settings.rag_knowledge_path)
+    retriever = get_retriever()
     checks = {
         "initialized": bool(getattr(app.state, "initialized", False)),
         "knowledge_dir": knowledge_dir.exists() and knowledge_dir.is_dir(),
-        "vector_index": vector_index.exists() and vector_index.is_file(),
+        "rag_index": retriever.health_check(),
         "database": check_database_connection(),
     }
     return checks

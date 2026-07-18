@@ -106,6 +106,8 @@ class MedicalConsultingWorkflow:
                 **current,
                 "retrieval_queries": retrieval["retrieval_queries"],
                 "knowledge_results": retrieval["knowledge_results"],
+                "retrieval_responses": retrieval.get("retrieval_responses", []),
+                "knowledge_no_answer": retrieval.get("knowledge_no_answer", False),
                 "current_step": "knowledge_retrieval",
                 "status": "running",
             }
@@ -135,6 +137,7 @@ class MedicalConsultingWorkflow:
                     current.get("plan", []),
                     current.get("knowledge_results", []),
                     current.get("expert_results", []),
+                    knowledge_no_answer=bool(current.get("knowledge_no_answer", False)),
                 ),
                 "current_step": "completed",
                 "status": final_status,

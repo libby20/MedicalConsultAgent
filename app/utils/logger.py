@@ -40,6 +40,14 @@ class JsonFormatter(logging.Formatter):
             "prompt_hash",
             "response_chars",
             "citation_count",
+            "batch_size",
+            "embedded_count",
+            "inserted_count",
+            "failed_count",
+            "collection_name",
+            "embedding_dimension",
+            "index_type",
+            "metric_type",
         ):
             if hasattr(record, key):
                 payload[key] = getattr(record, key)
