@@ -11,3 +11,4 @@ outputs/*
 !outputs/.gitkeep
 work/*
 !work/.gitkeep
+.env.example
